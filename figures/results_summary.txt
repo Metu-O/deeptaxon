@@ -1,0 +1,68 @@
+RESULTS SUMMARY
+================
+Total reads: 1,213,779
+Total samples: 5
+Species confidence — mean: 0.745, p50: 0.772, p90: 0.995
+Species QC — blanks: 0.00% (0/1,213,779), unique species: 971
+
+Offload vs threshold (species_conf):
+ t=0.50: 84.08% (1,020,547/1,213,779)
+ t=0.60: 71.10% (862,947/1,213,779)
+ t=0.70: 58.77% (713,378/1,213,779)
+ t=0.80: 46.57% (565,216/1,213,779)
+ t=0.90: 33.37% (404,983/1,213,779)
+ t=0.95: 24.40% (296,109/1,213,779)
+ t=0.99: 12.71% (154,280/1,213,779)
+AMR read-level positivity vs threshold:
+ t=0.50: 71.20%
+ (9,220/12,949)
+ t=0.60: 57.15%
+ (7,400/12,949)
+ t=0.70: 43.92%
+ (5,687/12,949)
+ t=0.80: 31.89%
+ (4,130/12,949)
+ t=0.90: 21.52%
+ (2,787/12,949)
+ t=0.95: 15.18%
+ (1,966/12,949)
+ t=0.99: 6.05%
+ (783/12,949)
+AMR sample-level positivity vs threshold:
+ t=0.50: 100.00%
+ (5/5)
+ t=0.60: 100.00%
+ (5/5)
+ t=0.70: 100.00%
+ (5/5)
+ t=0.80: 100.00%
+ (5/5)
+ t=0.90: 100.00%
+ (5/5)
+ t=0.95: 100.00%
+ (5/5)
+ t=0.99: 100.00%
+ (5/5)
+Top species (reads):
+ s__: 580,988
+ s__bacterium_enrichment: 244,883
+ s__unidentified: 54,637
+ s__beta_proteobacterium: 41,548
+ s__Bacteroidetes_bacterium: 23,318
+ s__Comamonadaceae_bacterium: 20,159
+ s__alpha_proteobacterium: 19,636
+ s__Verrucomicrobia_bacterium: 15,231
+ s__iron-reducing_bacterium: 13,181
+ s__Limnohabitans_A planktonicus: 10,876
+Top drug classes (AMR, conf≥heatmap_threshold):
+ penicillin beta-lactam: 3,428
+ cephalosporin: 2,679
+ carbapenem: 2,277
+ tetracycline antibiotic: 1,337
+ fluoroquinolone antibiotic: 1,175
+ monobactam: 853
+ macrolide antibiotic: 823
+ aminoglycoside antibiotic: 629
+ streptogramin antibiotic: 625
+ phenicol antibiotic: 624
+Eval JSON present — include species accuracy/macro-F1 from training eval in manuscript.
