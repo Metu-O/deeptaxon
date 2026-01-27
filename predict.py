@@ -74,15 +74,15 @@ def batched(iterable: Iterable[Any], batch_size: int) -> Iterable[List[Any]]:
 # ---------------------------
 # Hierarchy constraints (children_maps.json)
 # ---------------------------
- 
-def load_children_maps(data_dir: str):
+
+def load_children_maps(data_dir: str) -> Optional[dict]:
     path = os.path.join(data_dir, "children_maps.json")
     if os.path.exists(path):
         with open(path) as f:
             return json.load(f)
     print("[Warn] children_maps.json not found. Predictions will be unconstrained.")
     return None
- 
+
 def constrained_argmax(probs: np.ndarray, allowed_ids: List[int]) -> Tuple[int, float, float]:
     """
     probs: shape (C,)
@@ -95,15 +95,33 @@ def constrained_argmax(probs: np.ndarray, allowed_ids: List[int]) -> Tuple[int, 
         j = int(np.argmax(probs))
         p = float(probs[j])
         return j, p, p
- 
+
     allowed = np.asarray(allowed_ids, dtype=int)
     best_id = int(allowed[np.argmax(probs[allowed])])
     raw_prob = float(probs[best_id])
- 
+
     denom = float(probs[allowed].sum())
     cond_prob = raw_prob / denom if denom > 0 else 0.0
     return best_id, raw_prob, cond_prob
- 
+
+def decode_unconstrained_for_one_sample(
+    probs_per_level: List[np.ndarray],
+    levels: List[str],
+) -> Tuple[List[int], List[float]]:
+    """
+    Unconstrained per-level argmax.
+    returns:
+      ids    = chosen class id per level
+      raw_ps = raw softmax prob for chosen id
+    """
+    ids, raw_ps = [], []
+    for li, lvl in enumerate(levels):
+        probs = probs_per_level[li]
+        j = int(np.argmax(probs))
+        p = float(probs[j])
+        ids.append(j); raw_ps.append(p)
+    return ids, raw_ps
+
 def decode_hierarchy_for_one_sample(
     probs_per_level: List[np.ndarray],
     levels: List[str],
@@ -117,36 +135,51 @@ def decode_hierarchy_for_one_sample(
       cond_ps  = conditional prob among allowed children
     """
     ids, raw_ps, cond_ps = [], [], []
- 
+
     prev_lvl = None
     prev_id = None
- 
+
     for li, lvl in enumerate(levels):
         probs = probs_per_level[li]
- 
+
         if (children_maps is None) or (prev_lvl is None):
             j = int(np.argmax(probs))
             p = float(probs[j])
             ids.append(j); raw_ps.append(p); cond_ps.append(p)
             prev_lvl, prev_id = lvl, j
             continue
- 
+
         allowed = children_maps.get(prev_lvl, {}).get(lvl, {}).get(str(prev_id), [])
         if not allowed:
             # stop to avoid invalid lineage
             break
- 
+
         j, p, cp = constrained_argmax(probs, allowed)
         ids.append(j); raw_ps.append(p); cond_ps.append(cp)
         prev_lvl, prev_id = lvl, j
- 
+
     return ids, raw_ps, cond_ps
 
 # ---------------------------
 # Predictor builder
 # ---------------------------
 
-def build_predictor(cfg) -> Tuple[Callable[[List[str]], List[Dict[str, Tuple[str, float]]]], List[str], Dict[str,int], int, int, Dict[str, List[str]]]:
+def build_predictors(cfg) -> Tuple[
+    Callable[[np.ndarray], List[Dict[str, Tuple[str, float]]]],
+    Callable[[np.ndarray], List[Dict[str, Tuple[str, float]]]],
+    List[str],
+    Dict[str,int],
+    int,
+    int,
+    Dict[str, List[str]],
+    bool
+]:
+    """
+    Returns:
+      predict_batch_unconstrained(vectors) -> list of per-read dict {lvl: (label, conf)}
+      predict_batch_constrained(vectors)   -> list of per-read dict {lvl: (label, conf)}  (only if children_maps exists)
+      levels, vocab_index, k, seq_len, classes, has_children_maps
+    """
     pre_cfg = cfg["preprocess"]
     pred_cfg = cfg["predict"]
 
@@ -162,6 +195,7 @@ def build_predictor(cfg) -> Tuple[Callable[[List[str]], List[Dict[str, Tuple[str
     seq_len = config["seq_len"]
     taxonomic_levels = config["taxonomic_levels"]
     children_maps = load_children_maps(data_dir)
+    has_children_maps = children_maps is not None
 
     # Load encoders once; replace inverse_transform with direct classes_ lookup
     label_encoders = {
@@ -172,42 +206,68 @@ def build_predictor(cfg) -> Tuple[Callable[[List[str]], List[Dict[str, Tuple[str
 
     model = load_model(model_path)
 
-    def predict_batch(vectors: np.ndarray) -> List[Dict[str, Tuple[str, float]]]:
-        """
-        vectors: shape (B, vocab_size)
-        returns: length-B list of dicts per read: { lvl: (label, conf), ... }
- 
-        NOTE:
-          - label is hierarchy-consistent if children_maps.json exists
-          - conf is the RAW prob for the chosen label at each level (same as before),
-            but selection may be constrained.
-        """
+    def predict_batch_unconstrained(vectors: np.ndarray) -> List[Dict[str, Tuple[str, float]]]:
         preds = model.predict(vectors, verbose=0)  # list of arrays [B, C_lvl]
         if not isinstance(preds, list):
             preds = [preds]
- 
+
         B = vectors.shape[0]
         out: List[Dict[str, Tuple[str, float]]] = []
- 
+
         for i in range(B):
-            # collect probs for THIS sample i at each level
             probs_per_level = [preds[li][i] for li in range(len(taxonomic_levels))]
- 
-            # hierarchy decode -> chosen IDs and probs
-            chosen_ids, raw_ps, cond_ps = decode_hierarchy_for_one_sample(
+            chosen_ids, raw_ps = decode_unconstrained_for_one_sample(probs_per_level, taxonomic_levels)
+
+            row = {}
+            for li, lvl in enumerate(taxonomic_levels):
+                idx = int(chosen_ids[li])
+                conf = float(raw_ps[li])
+                row[lvl] = (classes[lvl][idx], conf)
+            out.append(row)
+
+        return out
+
+    def predict_batch_constrained(vectors: np.ndarray) -> List[Dict[str, Tuple[str, float]]]:
+        """
+        If children_maps exists:
+          - choose hierarchy-consistent labels where possible
+          - keep conf = raw softmax prob for selected label (same meaning as unconstrained)
+          - if decode stops early for a read, fill remaining levels with unconstrained argmax (to keep CSV columns filled)
+        If children_maps does not exist:
+          - fall back to unconstrained
+        """
+        preds = model.predict(vectors, verbose=0)
+        if not isinstance(preds, list):
+            preds = [preds]
+
+        B = vectors.shape[0]
+        out: List[Dict[str, Tuple[str, float]]] = []
+
+        for i in range(B):
+            probs_per_level = [preds[li][i] for li in range(len(taxonomic_levels))]
+
+            if not has_children_maps:
+                chosen_ids, raw_ps = decode_unconstrained_for_one_sample(probs_per_level, taxonomic_levels)
+                row = {}
+                for li, lvl in enumerate(taxonomic_levels):
+                    idx = int(chosen_ids[li])
+                    conf = float(raw_ps[li])
+                    row[lvl] = (classes[lvl][idx], conf)
+                out.append(row)
+                continue
+
+            chosen_ids, raw_ps, _cond_ps = decode_hierarchy_for_one_sample(
                 probs_per_level, taxonomic_levels, children_maps
             )
- 
+
             row = {}
- 
-            # Fill only the decoded levels (if decode stops early)
+            # Fill decoded levels
             for li, lvl in enumerate(taxonomic_levels[:len(chosen_ids)]):
                 idx = int(chosen_ids[li])
-                conf = float(raw_ps[li])  # keep your old meaning: raw softmax prob
+                conf = float(raw_ps[li])
                 row[lvl] = (classes[lvl][idx], conf)
- 
-            # If decode stopped early, still fall back for remaining levels (optional)
-            # This keeps CSV columns always filled.
+
+            # Fill remaining with unconstrained argmax (keeps CSV complete)
             if len(chosen_ids) < len(taxonomic_levels):
                 for li in range(len(chosen_ids), len(taxonomic_levels)):
                     lvl = taxonomic_levels[li]
@@ -215,14 +275,21 @@ def build_predictor(cfg) -> Tuple[Callable[[List[str]], List[Dict[str, Tuple[str
                     idx = int(np.argmax(probs))
                     conf = float(probs[idx])
                     row[lvl] = (classes[lvl][idx], conf)
- 
+
             out.append(row)
- 
+
         return out
 
-    return predict_batch, taxonomic_levels, vocab_index, k, seq_len, classes
-
- 
+    return (
+        predict_batch_unconstrained,
+        predict_batch_constrained,
+        taxonomic_levels,
+        vocab_index,
+        k,
+        seq_len,
+        classes,
+        has_children_maps
+    )
 
 # ---------------------------
 # Streaming writers
@@ -279,7 +346,6 @@ def predict_from_manifest(manifest_path: str,
 
         opener = gzip.open if filepath.endswith(".gz") else open
         with opener(filepath, "rt") as handle:
-            # Batch records from this file
             for records in batched(SeqIO.parse(handle, "fastq"), batch_size):
                 seqs = [str(r.seq) for r in records]
                 X = vectorize_batch(seqs, vocab_index, k, seq_len, n_jobs=n_jobs)
@@ -385,24 +451,51 @@ def main():
     cfg = load_config(args.config)
     pred_cfg = cfg["predict"]
 
-    batch_size = int(pred_cfg.get("batch_size",1))
-    n_jobs = int(pred_cfg.get("n_jobs",0))
+    batch_size = int(pred_cfg.get("batch_size", 1))
+    n_jobs = int(pred_cfg.get("n_jobs", 0))
 
-    predict_batch, levels, vocab_index, k, seq_len, _ = build_predictor(cfg)
+    (
+        predict_unconstrained,
+        predict_constrained,
+        levels,
+        vocab_index,
+        k,
+        seq_len,
+        _classes,
+        has_children_maps
+    ) = build_predictors(cfg)
 
     in_type = pred_cfg["input_type"].lower()
     in_path = pred_cfg["input_path"]
     out_path = pred_cfg["output_path"]
+
+    # Write two outputs:
+    # - unconstrained always
+    # - constrained only if children_maps exists
+    base, ext = os.path.splitext(out_path)
+    out_unconstrained = f"{base}.csv"
+    out_constrained   = f"{base}.constrained.csv"
+
     mapping_file = pred_cfg.get("mapping_file", None)
 
-    if in_type == "manifest":
-        predict_from_manifest(in_path, out_path, predict_batch, levels, vocab_index, k, seq_len, batch_size, n_jobs)
-    elif in_type == "fasta":
-        predict_from_fasta(in_path, out_path, predict_batch, levels, vocab_index, k, seq_len, batch_size, n_jobs, mapping_file=mapping_file)
-    elif in_type == "fastq":
-        predict_from_fastq(in_path, out_path, predict_batch, levels, vocab_index, k, seq_len, batch_size, n_jobs)
+    def run_predict(output_csv: str, predictor: Callable[[np.ndarray], List[Dict[str, Tuple[str, float]]]]):
+        if in_type == "manifest":
+            predict_from_manifest(in_path, output_csv, predictor, levels, vocab_index, k, seq_len, batch_size, n_jobs)
+        elif in_type == "fasta":
+            predict_from_fasta(in_path, output_csv, predictor, levels, vocab_index, k, seq_len, batch_size, n_jobs, mapping_file=mapping_file)
+        elif in_type == "fastq":
+            predict_from_fastq(in_path, output_csv, predictor, levels, vocab_index, k, seq_len, batch_size, n_jobs)
+        else:
+            raise ValueError(f"Unsupported input_type '{in_type}'. Use 'manifest', 'fastq', or 'fasta'.")
+
+    print(f"[Run] Writing unconstrained predictions -> {out_unconstrained}")
+    run_predict(out_unconstrained, predict_unconstrained)
+
+    if has_children_maps:
+        print(f"[Run] Writing constrained predictions -> {out_constrained}")
+        run_predict(out_constrained, predict_constrained)
     else:
-        raise ValueError(f"Unsupported input_type '{in_type}'. Use 'manifest', 'fastq', or 'fasta'.")
+        print("[Skip] No children_maps.json found; constrained CSV not produced.")
 
 if __name__ == "__main__":
     main()

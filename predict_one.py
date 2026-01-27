@@ -25,7 +25,6 @@ def normalize_seq(seq: str, seq_len: int) -> str:
  
 def vectorize_kmers(seq: str, vocab_index: dict, k: int) -> np.ndarray:
   vec = np.zeros(len(vocab_index), dtype=np.float32)
-  # count kmers
   for i in range(len(seq) - k + 1):
     kmer = seq[i:i+k]
     idx = vocab_index.get(kmer)
@@ -46,17 +45,16 @@ def load_taxonomy_assets(data_dir: str):
  
   vocab_index = load_vocab_index(os.path.join(data_dir, "vocab_index.json"))
  
-  # NEW: load hierarchy constraints
   children_path = os.path.join(data_dir, "children_maps.json")
   children_maps = None
   if os.path.exists(children_path):
     with open(children_path) as f:
       children_maps = json.load(f)
   else:
-    print("[Warn] children_maps.json not found. Predictions will be unconstrained.")
+    print("[Warn] children_maps.json not found. Constrained decoding will fall back to unconstrained.")
  
   return tax_levels, encoders, vocab_index, tax_cfg, children_maps
-
+ 
 def constrained_argmax(probs, allowed_ids):
   if not allowed_ids:
     j = int(np.argmax(probs))
@@ -72,27 +70,41 @@ def constrained_argmax(probs, allowed_ids):
  
   return best_id, raw_prob, cond_prob
  
-def decode_hierarchy(preds, tax_levels, encoders, children_maps):
+def decode_unconstrained(preds, tax_levels, encoders):
   """
   preds: list of arrays, one per level, shape (1, num_classes)
-  returns dict lvl -> {"label": ..., "prob": ..., "cond_prob": ..., "id": ...}
+  returns dict lvl -> {"label": ..., "prob": ..., "id": ...}
   """
   out = {}
+  for i, lvl in enumerate(tax_levels):
+    probs = preds[i][0]
+    j = int(np.argmax(probs))
+    p = float(probs[j])
+    out[lvl] = {
+      "id": j,
+      "label": encoders[lvl].inverse_transform([j])[0],
+      "prob": p,
+    }
+  return out
  
+def decode_constrained(preds, tax_levels, encoders, children_maps):
+  """
+  Constrained best path. If children_maps missing -> falls back to unconstrained.
+ 
+  returns dict lvl -> {"label": ..., "prob": ..., "cond_prob": ..., "id": ...}
+  Note:
+    - prob = raw softmax for chosen label
+    - cond_prob = prob normalized among allowed children at that step
+  """
   # If no constraints file, fall back to independent argmax
   if not children_maps:
-    for i, lvl in enumerate(tax_levels):
-      probs = preds[i][0]
-      j = int(np.argmax(probs))
-      p = float(probs[j])
-      out[lvl] = {
-        "id": j,
-        "label": encoders[lvl].inverse_transform([j])[0],
-        "prob": p,
-        "cond_prob": p,  # same when unconstrained
-      }
+    out_uc = decode_unconstrained(preds, tax_levels, encoders)
+    out = {}
+    for lvl in tax_levels:
+      out[lvl] = {**out_uc[lvl], "cond_prob": out_uc[lvl]["prob"]}
     return out
  
+  out = {}
   prev_lvl = None
   prev_id = None
  
@@ -100,21 +112,20 @@ def decode_hierarchy(preds, tax_levels, encoders, children_maps):
     probs = preds[i][0]
  
     if prev_lvl is None:
-      # top level unconstrained
       j = int(np.argmax(probs))
       p = float(probs[j])
       out[lvl] = {
         "id": j,
         "label": encoders[lvl].inverse_transform([j])[0],
         "prob": p,
-        "cond_prob": p,  # same because unconstrained
+        "cond_prob": p,
       }
       prev_lvl, prev_id = lvl, j
       continue
  
     allowed = children_maps.get(prev_lvl, {}).get(lvl, {}).get(str(prev_id), [])
  
-    # Strongly recommended: stop if no valid children (keeps lineage valid)
+    # stop to keep lineage valid
     if not allowed:
       break
  
@@ -128,20 +139,22 @@ def decode_hierarchy(preds, tax_levels, encoders, children_maps):
     prev_lvl, prev_id = lvl, j
  
   return out
-
-
+ 
+# -------------------- predict one --------------------
  
 def predict_one_sequence(model, tax_levels, encoders, vocab_index, seq: str, k: int, seq_len: int, topn: int = 5, children_maps=None):
   s = normalize_seq(seq, seq_len)
   x = vectorize_kmers(s, vocab_index, k)
   X = np.expand_dims(x, axis=0)
  
-  preds = model.predict(X, verbose=0)  # list per level
+  preds = model.predict(X, verbose=0)
+  if not isinstance(preds, list):
+    preds = [preds]
  
-  # NEW: hierarchy-consistent best path
-  best_path = decode_hierarchy(preds, tax_levels, encoders, children_maps)
+  unconstrained = decode_unconstrained(preds, tax_levels, encoders)
+  constrained = decode_constrained(preds, tax_levels, encoders, children_maps)
  
-  # keep your original top-N per level if you still want it
+  # Optional: top-N per level (raw, unconstrained ranking)
   topn_out = {}
   for i, lvl in enumerate(tax_levels):
     probs = preds[i][0]
@@ -151,7 +164,7 @@ def predict_one_sequence(model, tax_levels, encoders, vocab_index, seq: str, k: 
       for j in top_idx
     ]
  
-  return best_path, topn_out
+  return unconstrained, constrained, topn_out
  
 def read_fasta(path: str):
   seqs = []
@@ -173,14 +186,26 @@ def read_fasta(path: str):
     seqs.append((header, "".join(buf)))
   return seqs
  
+def fmt_line(levels, res, include_cond=False):
+  lines = []
+  for lvl in levels:
+    if lvl not in res:
+      break
+    if include_cond:
+      lines.append(f"{lvl:>8}: {res[lvl]['label']}  (p={res[lvl]['prob']:.4f}) (cond_p={res[lvl]['cond_prob']:.4f})")
+    else:
+      lines.append(f"{lvl:>8}: {res[lvl]['label']}  (p={res[lvl]['prob']:.4f})")
+  return "\n".join(lines)
+ 
 # -------------------- main --------------------
  
 def main():
-  ap = argparse.ArgumentParser(description="Quick hierarchical prediction for one or more sequences.")
+  ap = argparse.ArgumentParser(description="Predict taxonomy for one or more sequences (reports unconstrained + constrained).")
   ap.add_argument("--config", default="configs.json")
   ap.add_argument("--seq", default=None, help="Single raw sequence string (ACGT...)")
   ap.add_argument("--fasta", default=None, help="FASTA file with one or more sequences")
   ap.add_argument("--topn", type=int, default=5)
+  ap.add_argument("--show_topn", action="store_true", help="Print top-N per level (unconstrained ranking)")
   args = ap.parse_args()
  
   cfg = load_config(args.config)
@@ -197,24 +222,40 @@ def main():
   if not args.seq and not args.fasta:
     raise SystemExit("Provide --seq 'ACGT...' or --fasta path.fasta")
  
+  def run_one(name: str, seq: str):
+    uc, cc, topn_res = predict_one_sequence(
+      model, tax_levels, encoders, vocab_index, seq, k, seq_len,
+      topn=args.topn, children_maps=children_maps
+    )
+ 
+    print(f"\n=== {name} ===")
+    print("\n[Unconstrained]")
+    print(fmt_line(tax_levels, uc, include_cond=False))
+ 
+    print("\n[Constrained]")
+    # constrained may stop early if no valid children; that's expected
+    print(fmt_line(tax_levels, cc, include_cond=True))
+ 
+    # show where constrained stops (if it does)
+    if len(cc.keys()) < len(tax_levels):
+      stopped_at = tax_levels[len(cc.keys())] if len(cc.keys()) < len(tax_levels) else "NA"
+      print(f"\n[Note] Constrained decoding stopped early at level: {stopped_at} (no valid children found)")
+ 
+    if args.show_topn:
+      print("\n[Top-N per level (unconstrained ranking)]")
+      print(json.dumps(topn_res, indent=2))
+ 
   if args.seq:
-    best_path, topn_res = predict_one_sequence(model, tax_levels, encoders, vocab_index, args.seq, k, seq_len, topn=args.topn, children_maps=children_maps)
-    print("\n=== Prediction (single sequence) ===")
-    for lvl in tax_levels:
-      best = best_path[lvl]
-      print(f"{lvl:>8}: {best['label']}  (p={best['prob']:.4f}) (cond_p={best['cond_prob']:.4f})")
-    #print("\nTop-N per level:")
-    #print(json.dumps(res, indent=2))
+    run_one("single_sequence", args.seq)
  
   if args.fasta:
     seqs = read_fasta(args.fasta)
     print(f"\nLoaded {len(seqs)} sequences from {args.fasta}")
     for name, seq in seqs:
-      best_path, topn_res = predict_one_sequence(model, tax_levels, encoders, vocab_index, seq, k, seq_len, topn=args.topn, children_maps=children_maps)
-      print(f"\n=== {name} ===")
-      for lvl in tax_levels:
-        best = best_path[lvl]
-        print(f"{lvl:>8}: {best['label']}  (p={best['prob']:.4f})")
+      run_one(name, seq)
  
 if __name__ == "__main__":
   main()
+
+  
+  '''python predict_one.py --config /data/metu/Repository/deeptaxon/config/config.json --seq AGAGC '''
