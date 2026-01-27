@@ -1,5 +1,3 @@
-Sure, here's the revamped content for the README.md file:
-
 DeepTaxon
 
 DeepTaxon is a hierarchical deep learning taxonomy classifier for training a hierarchical multi-output neural network (Kingdom → Phylum → Class → ... → Species) and running inferences on raw sequence/FASTQ/FASTA inputs.
