@@ -1,0 +1,10 @@
+{
+  "preprocess": {
+    "preprocessed_dir": "assets/demo_model/preprocessed",
+    "k": 6,
+    "seq_len": 250
+  },
+  "train": {
+    "model_output_path": "assets/demo_model/model.keras"
+  }
+}

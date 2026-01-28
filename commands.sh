@@ -29,12 +29,12 @@ run() {
 }
 
 # ---- 1) load.py (qiime env) ----
-#conda activate qiime2-amplicon-2024.5
-#run "$LOG_DIR/load.log"    python -u load.py --config "$CONFIG"
+conda activate qiime2-amplicon-2024.5
+run "$LOG_DIR/load.log"    python -u load.py --config "$CONFIG"
 
 # ---- 2) preprocess.py (ai_env) ----
 conda activate ai_env
-#run "$LOG_DIR/preprocess.log" python -u preprocess.py --config "$CONFIG"
+run "$LOG_DIR/preprocess.log" python -u preprocess.py --config "$CONFIG"
 
 # ---- 3) train.py (ai_env) ----
 run "$LOG_DIR/train.log"    python -u train.py --config "$CONFIG"

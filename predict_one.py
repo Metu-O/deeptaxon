@@ -4,6 +4,8 @@
 import os, json, argparse, joblib, re
 import numpy as np
 from tensorflow.keras.models import load_model
+from pathlib import Path
+
  
 # -------------------- preprocessing (match training) --------------------
  
@@ -31,6 +33,25 @@ def vectorize_kmers(seq: str, vocab_index: dict, k: int) -> np.ndarray:
     if idx is not None:
       vec[idx] += 1.0
   return vec
+
+def resolve_cfg_paths(cfg: dict, cfg_path: str) -> dict:
+  base = Path(cfg_path).resolve().parent  # directory containing the config file
+ 
+  def _abs(p):
+    if not p:
+      return p
+    p = Path(p)
+    return str(p if p.is_absolute() else (base / p).resolve())
+ 
+  cfg = dict(cfg)  # shallow copy
+ 
+  cfg["preprocess"] = dict(cfg.get("preprocess", {}))
+  cfg["train"] = dict(cfg.get("train", {}))
+ 
+  cfg["preprocess"]["preprocessed_dir"] = _abs(cfg["preprocess"].get("preprocessed_dir"))
+  cfg["train"]["model_output_path"] = _abs(cfg["train"].get("model_output_path"))
+ 
+  return cfg
  
 # -------------------- decoding --------------------
  
@@ -200,8 +221,15 @@ def fmt_line(levels, res, include_cond=False):
 # -------------------- main --------------------
  
 def main():
+  REPO_ROOT = Path(__file__).resolve().parent  # if predict_one.py is at repo root
+  DEFAULT_CONFIG = REPO_ROOT / "config" / "demo.json"
+
   ap = argparse.ArgumentParser(description="Predict taxonomy for one or more sequences (reports unconstrained + constrained).")
-  ap.add_argument("--config", default="configs.json")
+  ap.add_argument(
+    "--config",
+    default=str(DEFAULT_CONFIG),
+    help="Path to config JSON (defaults to repo config/demo.json)"
+    )
   ap.add_argument("--seq", default=None, help="Single raw sequence string (ACGT...)")
   ap.add_argument("--fasta", default=None, help="FASTA file with one or more sequences")
   ap.add_argument("--topn", type=int, default=5)
@@ -209,6 +237,7 @@ def main():
   args = ap.parse_args()
  
   cfg = load_config(args.config)
+  cfg = resolve_cfg_paths(cfg, args.config)
   data_dir = cfg["preprocess"]["preprocessed_dir"]
   model_path = cfg["train"]["model_output_path"]
  

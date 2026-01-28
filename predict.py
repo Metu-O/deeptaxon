@@ -474,7 +474,7 @@ def main():
     # - constrained only if children_maps exists
     base, ext = os.path.splitext(out_path)
     out_unconstrained = f"{base}.csv"
-    out_constrained   = f"{base}.constrained.csv"
+    out_constrained   = f"{base}_constrained.csv"
 
     mapping_file = pred_cfg.get("mapping_file", None)
 
