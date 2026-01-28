@@ -1,24 +1,33 @@
 @echo off
-echo === DeepTaxon: Windows predict_one ===
+setlocal
  
-REM 1. Create venv if missing
-IF NOT EXIST ai_env (
-  echo [1/4] Creating virtual environment (ai_env)
-  python -m venv ai_env
+echo === DeepTaxon predict_one (Windows) ===
+ 
+REM Go to script directory
+cd /d "%~dp0"
+ 
+REM Go to repo root
+cd ..\..\..
+ 
+echo Repo root:
+cd
+ 
+REM Create env if missing
+if not exist ai_env (
+    python -m venv ai_env
 )
  
-REM 2. Activate venv
-echo [2/4] Activating environment
+REM Activate env
 call ai_env\Scripts\activate
  
-REM 3. Install dependencies
-echo [3/4] Installing dependencies
+REM Install deps (safe to re-run)
 pip install --upgrade pip
 pip install tensorflow joblib scikit-learn numpy pandas biopython
  
-REM 4. Run prediction
-echo [4/4] Running predict_one
+REM Run demo
 python predict_one.py --seq AGAGC
+python predict_one.py --fasta config/assets/test_data/ZymoBIOMICS.STD.refseq.v3/ssrRNAs/Bacillus_subtilis_16S_170923.fasta
  
-echo === DONE ===
+echo.
+echo === Done ===
 pause

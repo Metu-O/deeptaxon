@@ -7,4 +7,5 @@
   "train": {
     "model_output_path": "assets/demo_model/best_model.h5"
   }
+  
 }
