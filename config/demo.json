@@ -5,6 +5,6 @@
     "seq_len": 250
   },
   "train": {
-    "model_output_path": "assets/demo_model/model.keras"
+    "model_output_path": "assets/demo_model/best_model.h5"
   }
 }

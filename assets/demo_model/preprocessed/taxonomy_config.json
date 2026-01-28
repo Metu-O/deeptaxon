@@ -1,0 +1,23 @@
+{
+  "k": 6,
+  "seq_len": 1787,
+  "vector_len": 4096,
+  "taxonomic_levels": [
+    "Kingdom",
+    "Phylum",
+    "Class",
+    "Order",
+    "Family",
+    "Genus",
+    "Species"
+  ],
+  "num_classes": {
+    "Kingdom": 2,
+    "Phylum": 78,
+    "Class": 156,
+    "Order": 399,
+    "Family": 662,
+    "Genus": 1898,
+    "Species": 2852
+  }
+}
