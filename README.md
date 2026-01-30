@@ -127,7 +127,7 @@ DeepTaxon starts by loading and cleaning reference data from multiple sources
 (e.g. SILVA and greengenes). 
 
 <p align="center">
-<img src="figures/qiime_taxonomy_pipeline.png" alt="Load.py workflow" width="350">
+<img src="figures/qiime_taxonomy_pipeline.png" alt="Load.py workflow" width="700">
 </p>
 
 <div align="center">Figure X — Dataset flow diagram (QIIME2 → cleaned combined CSV)</div>
