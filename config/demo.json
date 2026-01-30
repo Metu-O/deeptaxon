@@ -2,7 +2,7 @@
   "preprocess": {
     "preprocessed_dir": "assets/demo_model/preprocessed",
     "k": 6,
-    "seq_len": 250
+    "seq_len": 1787
   },
   "train": {
     "model_output_path": "assets/demo_model/best_model.h5"

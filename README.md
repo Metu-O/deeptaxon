@@ -364,7 +364,8 @@ Training uses standard cross-entropy loss per rank with the Adam optimizer, whil
 The model checkpoint with the lowest validation loss is saved and reused for downstream inference and evaluation.
 
 
-Figure 10 — Training curves
+Figure X — Training curves
+
 What to plot:
 
 Training vs validation:
@@ -378,25 +379,21 @@ Caption idea:
 
 The final model is evaluated per taxonomic rank on a held-out test set, and accuracy and F1-based metrics are exported in a structured JSON format for reproducible reporting.
 
-Figure 11 — Performance by taxonomic rank
+Figure X — Performance by taxonomic rank
+
 What to plot:
-
 Bar chart of:
-
 Accuracy and Macro-F1 across ranks
-
 (Kingdom should be high; Species lower.)
 
 “Model accuracy and macro-F1 across taxonomic ranks on the held-out test set.”
-Figure 12 — Confusion matrix at Genus/Species (top N classes)
+
+Figure X — Confusion matrix at Genus/Species (top N classes)
+
 What to plot:
-
 Confusion matrix for the top 20 most frequent species (or genus) classes.
-Why it’s publishable:
 
-Shows real failure modes and overlaps between closely related taxa.
 Caption idea:
-
 “Confusion matrix for the most frequent classes at the genus/species level, 
 highlighting common misclassification patterns.”
 
@@ -498,26 +495,7 @@ The model chooses one of those 3
 This conditional confidence answers:
 “How confident is the model among the species that actually make sense here?”
 
-Figure 13 — Inference pipeline diagram
-What to show:
-
-FASTQ/FASTA → batching → k-mer vectors → model predict → hierarchy decode → CSV output
-Caption idea:
-
-“Streaming per-read inference workflow with optional hierarchy-constrained decoding.”
-
-Figure 14 — Confidence distribution per taxonomic rank
-What to plot:
-
-Histogram/density plot of confidence scores across ranks
-
-Compare:
-Kingdom confidence distribution
-Species confidence distribution
-Caption idea:
-
-“Distribution of prediction confidence by taxonomic rank during inference.”
-Figure 15 — Hierarchy constraint impact
+Figure X — Hierarchy constraint impact
 
 What to plot:
 
