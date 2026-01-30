@@ -116,6 +116,7 @@ Generate figures and manuscript-ready summaries for publication and downstream i
 <p align="center">
 <img src="figures/end_to_end_pipeline_flow.png" alt="Load.py workflow" width="780">
 </p>
+
 <div align="center">Figure X — Schematic overview of the DeepTaxon pipeline from QIIME2 reference ingestion and model training through per-read taxonomy inference, AMR annotation, statistical summarization, and publication-ready reporting.</div>
 
 ## Methods:
@@ -128,6 +129,7 @@ DeepTaxon starts by loading and cleaning reference data from multiple sources
 <p align="center">
 <img src="figures/qiime_taxonomy_pipeline.png" alt="Load.py workflow" width="780">
 </p>
+
 <div align="center">Figure X — Dataset flow diagram (QIIME2 → cleaned combined CSV)</div>
 
 ### Reference Data Export and Harmonization
@@ -408,6 +410,7 @@ The prediction step:
 <p align="center">
 <img src="figures/Inference_Pipeline.png" alt="predict.py workflow" width="780">
 </p>
+
 <div align="center">Figure X — Inference flow diagram</div>
 
 ### Deterministic Feature Reproduction at Inference Time
@@ -431,25 +434,20 @@ one confidence column per rank label (<rank>_conf)
 
 <p align="center">
 <img src="figures/conf_hist_kingdom.png" alt="kingdom histogram" width="300">
-</p>
-<p align="center">
 <img src="figures/conf_hist_phylum.png" alt="phylum histogram" width="300">
 </p>
 <p align="center">
 <img src="figures/conf_hist_class.png" alt="class histogram" width="300">
-</p>
-<p align="center">
 <img src="figures/conf_hist_order.png" alt="order histogram" width="300">
 </p>
 <p align="center">
 <img src="figures/conf_hist_family.png" alt="family histogram" width="300">
-</p>
-<p align="center">
 <img src="figures/conf_hist_genus.png" alt="genus histogram" width="300">
 </p>
 <p align="center">
 <img src="figures/conf_hist_species.png" alt="species histogram" width="300">
 </p>
+
 <div align="center">Figure X — Histograms of softmax confidence scores for kingdom, phylum, class, order, family, genus, and species predictions, illustrating prediction certainty across taxonomic ranks</div>
 
 
@@ -567,25 +565,20 @@ Outputs produced per rank include:
 
 <p align="center">
 <img src="figures/top2_kingdom_labels.png" alt="top2 kingdom" width="300">
-</p>
-<p align="center">
 <img src="figures/top20_phylum_labels.png" alt="top20 phylum" width="300">
 </p>
 <p align="center">
 <img src="figures/top20_class_labels.png" alt="top20 class" width="300">
-</p>
-<p align="center">
 <img src="figures/top20_order_labels.png" alt="top20 order" width="300">
 </p>
 <p align="center">
 <img src="figures/top20_family_labels.png" alt="top20 family" width="300">
-</p>
-<p align="center">
 <img src="figures/top20_genus_labels.png" alt="top20 genus" width="300">
 </p>
 <p align="center">
 <img src="figures/top20_species_labels.png" alt="top20 species" width="300">
 </p>
+
 <div align="center">Figure X — Bar charts showing the most frequently predicted labels (top-K) at each rank, summarizing dominant taxonomic composition across all reads.</div>
 
 ### Confidence Distribution 
@@ -707,16 +700,19 @@ Finally, amr_stat.py exports a detailed table of AMR-flagged taxa per sample wit
 <p align="center">
 <img src="figures/amr_yield_vs_threshold_reads.png" alt="top20 species" width="300">
 </p>
+
 <div align="center">Figure X — Percentage of reads flagged as AMR-linked as a function of increasing species-level confidence thresholds, illustrating sensitivity–stringency tradeoffs.</div>
 
 <p align="center">
 <img src="figures/amr_yield_vs_threshold_samples.png" alt="top20 species" width="300">
 </p>
+
 <div align="center">Figure X — Percentage of samples containing at least one AMR-linked read as a function of species-level confidence thresholds.</div>
 
 <p align="center">
 <img src="figures/amr_heatmap_species_x_drugclass_confge095.png" alt="top20 species" width="300">
 </p>
+
 <div align="center">Figure X — Heatmap of AMR-linked read counts for the most frequently detected species and drug classes, filtered by a minimum species-confidence threshold.</div>
 
 
