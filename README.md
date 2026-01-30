@@ -22,8 +22,8 @@ statistical summarization, and AMR integration.
 
 1. load.py
 
-Exports reference sequences and taxonomy from QIIME2 artifacts 
-and creates a single training dataset.
+    Exports reference sequences and taxonomy from QIIME2 artifacts 
+    and creates a single training dataset.
 
 2. preprocess.py
 
@@ -174,14 +174,17 @@ To improve model robustness to sequencing noise and strand orientation,
 load.py supports optional sequence augmentation:
 
 - Random base mutation (simulating sequencing noise)
+
 Example (ACTGACCTGA → ACTGtCCTGA). 
 The mutation rate is configurable (e.g., 1 base per 100).
 - Reverse-complement generation (handling strand orientation)
+
 Example (ACTG → CAGT)
 Both versions represent the same DNA, just read in opposite directions.
 
 - Explicit tagging of augmented sequences
 Augmented sequences keep the same taxonomy label as the original but are clearly marked so their origin is known.
+
 Example:
 sequence_id: 12345 
 taxonomy:    k__bacteria; p__firmicutes; ... 
@@ -244,12 +247,14 @@ Genus training uses only entries marked usable_genus
 ### K-mer Feature Representation
 
 DeepTaxon turns DNA sequences into numbers by counting short DNA patterns, called k-mers.
+
 Example (k = 3):
 Sequence: ACTGAC 3-mers:   ACT, CTG, TGA, GAC
 
 Each sequence is converted into a fixed-length vector where:
 Each position corresponds to one specific k-mer
 The value is how many times that k-mer appears in the sequence
+
 Example :
 k-mers:   ACT  CTG  TGA  GAC 
 Counts:    1    1    1    1 
@@ -281,6 +286,7 @@ So every split still “sees” that species.
 ### Multi-Rank Label Encoding
 
 DeepTaxon also converts every taxonomic label into a number:
+
 Example :
 bacillus      → 0 
 escherichia   → 1 
@@ -448,6 +454,7 @@ DeepTaxon reports interpretable confidence scores for each prediction, with opti
 
 - Confidence in unconstrained predictions
 The confidence is simply the probability the model assigned to the chosen label
+
 Example:
 Genus: Bacillus Confidence: 0.78 
 This means the model thinks Bacillus is the most likely genus, with 78% confidence.
@@ -460,6 +467,7 @@ So you’re never “losing” information.
 Optional hierarchy-aware confidence (advanced but intuitive)
 DeepTaxon can also compute a second, optional confidence:
 Confidence relative to only the biologically allowed options.
+
 Example:
 10 possible species total
 Only 3 are allowed under the predicted genus
@@ -565,6 +573,7 @@ Escherichia coli
 escherichia coli
 
 So DeepTaxon normalizes everything (including the AMR reference tables) into one consistent format.
+
 Example:
 s__Escherichia_coli → escherichia coli
 
