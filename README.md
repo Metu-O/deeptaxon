@@ -114,7 +114,7 @@ Link species-level predictions to AMR reference data and compute per-sample resi
 Generate figures and manuscript-ready summaries for publication and downstream interpretation (collect_results.py).
 
 <p align="center">
-<img src="figures/end_to_end_pipeline_flow.png" alt="Load.py workflow" width="780">
+<img src="figures/end_to_end_pipeline_flow.png" alt="Load.py workflow" width="350">
 </p>
 
 <div align="center">Figure X — Schematic overview of the DeepTaxon pipeline from QIIME2 reference ingestion and model training through per-read taxonomy inference, AMR annotation, statistical summarization, and publication-ready reporting.</div>
@@ -127,7 +127,7 @@ DeepTaxon starts by loading and cleaning reference data from multiple sources
 (e.g. SILVA and greengenes). 
 
 <p align="center">
-<img src="figures/qiime_taxonomy_pipeline.png" alt="Load.py workflow" width="780">
+<img src="figures/qiime_taxonomy_pipeline.png" alt="Load.py workflow" width="350">
 </p>
 
 <div align="center">Figure X — Dataset flow diagram (QIIME2 → cleaned combined CSV)</div>
@@ -408,7 +408,7 @@ The prediction step:
 - produces taxonomic predictions for each read across multiple ranks
 
 <p align="center">
-<img src="figures/Inference_Pipeline.png" alt="predict.py workflow" width="780">
+<img src="figures/Inference_Pipeline.png" alt="predict.py workflow" width="350">
 </p>
 
 <div align="center">Figure X — Inference flow diagram</div>
