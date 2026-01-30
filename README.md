@@ -27,57 +27,57 @@ statistical summarization, and AMR integration.
 
 2. preprocess.py
 
-Converts nucleotide sequences into fixed-length k-mer feature vectors, 
-builds label encoders for each taxonomic rank, and constructs 
-hierarchical parent–child constraints used during constrained decoding.
+    Converts nucleotide sequences into fixed-length k-mer feature vectors, 
+    builds label encoders for each taxonomic rank, and constructs 
+    hierarchical parent–child constraints used during constrained decoding.
 
 3. train.py
 
-Trains a hierarchical, multi-output neural network 
-that shares learned features across levels, and evaluates 
-performace at each level 
-using evaluation metrics including accuracy and macro-F1 scores.
+    Trains a hierarchical, multi-output neural network 
+    that shares learned features across levels, and evaluates 
+    performace at each level 
+    using evaluation metrics including accuracy and macro-F1 scores.
 
 4. predict.py
 
-Performs high-throughput, streaming inference on FASTA, FASTQ, or manifest inputs, 
-producing per-read taxonomy annotation with confidence scores.
+    Performs high-throughput, streaming inference on FASTA, FASTQ, or manifest inputs, 
+    producing per-read taxonomy annotation with confidence scores.
 
 5. stat.py
 
-Performs statistical summarization including rank-wise label 
-frequency tables and confidence histograms.
+    Performs statistical summarization including rank-wise label 
+    frequency tables and confidence histograms.
 
 ### AMR Integration and Analysis
 
 6. amr.py
 
-Predicts species for samples 
-and joins them to one or more external 
-AMR reference tables. It flags AMR-linked predictions.
+    Predicts species for samples 
+    and joins them to one or more external 
+    AMR reference tables. It flags AMR-linked predictions.
 
 7. amr_stat.py
 
-Converts merged taxonomy–AMR outputs into per-sample AMR burden summaries, 
-AMR gene and drug-class presence matrices, abundance-weighted contribution tables, 
-and diversity metrics for downstream analysis.
+    Converts merged taxonomy–AMR outputs into per-sample AMR burden summaries, 
+    AMR gene and drug-class presence matrices, abundance-weighted contribution tables, 
+    and diversity metrics for downstream analysis.
 
 ### Results Aggregation and Visualization
 
 8. collect_results.py
 
-Generates publication-ready figures and a manuscript-ready results summary 
-by consolidating taxonomy predictions, 
-rank-wise statistics, and AMR annotations.
+    Generates publication-ready figures and a manuscript-ready results summary 
+    by consolidating taxonomy predictions, 
+    rank-wise statistics, and AMR annotations.
 
 ### Auxiliary Utilities
 
 9. predict_one.py
 
-Provides rapid, single-sequence (or small FASTA batch) 
-inference using the trained DeepTaxon model, 
-reporting both unconstrained per-rank predictions 
-and hierarchy-constrained lineage decoding.
+    Provides rapid, single-sequence (or small FASTA batch) 
+    inference using the trained DeepTaxon model, 
+    reporting both unconstrained per-rank predictions 
+    and hierarchy-constrained lineage decoding.
 
 ## End-to-End Pipeline Flow
 
@@ -122,93 +122,94 @@ Generate figures and manuscript-ready summaries for publication and downstream i
 
 1. Reference Preparation (load.py)
 
-DeepTaxon starts by loading and cleaning reference data from multiple sources
-(e.g. SILVA and greengenes). 
+    DeepTaxon starts by loading and cleaning reference data from multiple sources
+    (e.g. SILVA and greengenes). 
 
-<p align="center">
-<img src="figures/qiime_taxonomy_pipeline.png" alt="Load.py workflow" width="780">
-</p>
-Figure 1 — Dataset flow diagram (QIIME2 → cleaned combined CSV)
+    <p align="center">
+    <img src="figures/qiime_taxonomy_pipeline.png" alt="Load.py workflow" width="780">
+    </p>
+    Figure 1 — Dataset flow diagram (QIIME2 → cleaned combined CSV)
 
-### Reference Data Export and Harmonization
+    ### Reference Data Export and Harmonization
 
-Reference Sequences and taxonomy data are matched using shared IDS and only entries
-with valida matchers are kept. All sequences are standardized to use upper case DNA letters 
-to ensure consistent feature generation downstream. 
+    Reference Sequences and taxonomy data are matched using shared IDS and only entries
+    with valida matchers are kept. All sequences are standardized to use upper case DNA letters 
+    to ensure consistent feature generation downstream. 
 
-### Canonicalization of Taxonomic Labels
+    ### Canonicalization of Taxonomic Labels
 
-To avoid small formatting differences causing duplicate or inconsistent labels, 
-DeepTaxon standardizes all taxonomic names before filtering. For example,  K__, k__, D__, d__→ K__.
+    To avoid small formatting differences causing duplicate or inconsistent labels, 
+    DeepTaxon standardizes all taxonomic names before filtering. For example,  K__, k__, D__, d__→ K__.
 
-### Early Exclusion of Non-Target and Contaminant Taxa
+    ### Early Exclusion of Non-Target and Contaminant Taxa
 
-DeepTaxon removes non-bacterial (e.g., Eukaryota) and contaminant
-sequences (e.g. chloroplast, mitochondria) early in the pipeline to keep training
-data focused on the intended biological scope and prevent noise from influencing the model. 
+    DeepTaxon removes non-bacterial (e.g., Eukaryota) and contaminant
+    sequences (e.g. chloroplast, mitochondria) early in the pipeline to keep training
+    data focused on the intended biological scope and prevent noise from influencing the model. 
 
-### Detection and Removal of Unresolved Species Labels
+    ### Detection and Removal of Unresolved Species Labels
 
-Labels that use placeholders (e.g., sp, sp2, spXXXX, ncultured, unclassified, metagenome) 
-are excluded to ensure the models learns from clearly defined species
-instead of ambigous database entries.  
+    Labels that use placeholders (e.g., sp, sp2, spXXXX, ncultured, unclassified, metagenome) 
+    are excluded to ensure the models learns from clearly defined species
+    instead of ambigous database entries.  
 
-### Hierarchical Completeness and Rank Integrity
+    ### Hierarchical Completeness and Rank Integrity
 
-Each entry is checked for completeness across all ranks
-(kingdom → phylum → class → order → family → genus → species).
-Instead of excluding reads with missing levels, DeepTaxon tracks which ranks are 
-usable for each entry. This allows the same dataset to support:
-Species-level training (strict completeness required)
-Genus-level or higher-rank analyses (partial completeness allowed)
+    Each entry is checked for completeness across all ranks
+    (kingdom → phylum → class → order → family → genus → species).
+    Instead of excluding reads with missing levels, DeepTaxon tracks which ranks are 
+    usable for each entry. This allows the same dataset to support:
+    Species-level training (strict completeness required)
+    Genus-level or higher-rank analyses (partial completeness allowed)
 
-### Minimum Support Thresholds for Species-Level Learning
+    ### Minimum Support Thresholds for Species-Level Learning
 
-DeepTaxon applies a minimum sample threshold at speciecs level. 
-Only species with at least N reference sequences (default: 10) are used for species-level training.
+    DeepTaxon applies a minimum sample threshold at speciecs level. 
+    Only species with at least N reference sequences (default: 10) are used for species-level training.
 
 
-### Dataset Augmentation (Optional)
+    ### Dataset Augmentation (Optional)
 
-To improve model robustness to sequencing noise and strand orientation, 
-load.py supports optional sequence augmentation:
+    To improve model robustness to sequencing noise and strand orientation, 
+    load.py supports optional sequence augmentation:
 
-- Random base mutation (simulating sequencing noise)
+    - Random base mutation (simulating sequencing noise)
 
-Example (ACTGACCTGA → ACTGtCCTGA). 
-The mutation rate is configurable (e.g., 1 base per 100).
-- Reverse-complement generation (handling strand orientation)
+        Example (ACTGACCTGA → ACTGtCCTGA). 
+        The mutation rate is configurable (e.g., 1 base per 100).
 
-Example (ACTG → CAGT)
-Both versions represent the same DNA, just read in opposite directions.
+    - Reverse-complement generation (handling strand orientation)
 
-- Explicit tagging of augmented sequences
-Augmented sequences keep the same taxonomy label as the original but are clearly marked so their origin is known.
+        Example (ACTG → CAGT)
+        Both versions represent the same DNA, just read in opposite directions.
 
-Example:
-sequence_id: 12345 
-taxonomy:    k__bacteria; p__firmicutes; ... 
-variant:     original | mutated | reverse_complement 
-This makes it possible to evaluate whether augmentation improves model performance and to compare different augmentation strategies.
+    - Explicit tagging of augmented sequences
+    Augmented sequences keep the same taxonomy label as the original but are clearly marked so their origin is known.
 
-- Unified Training Dataset Output
-After cleaning, filtering, and optional augmentation, 
-all reference datasets are combined into a single, unified CSV containing:
+        Example:
+        sequence_id: 12345 
+        taxonomy:    k__bacteria; p__firmicutes; ... 
+        variant:     original | mutated | reverse_complement 
+        This makes it possible to evaluate whether augmentation improves model performance and to compare different augmentation strategies.
 
-Nucleotide sequence
-Standardized hierarchical taxonomy labels
-Rank-specific usability flags
-Dataset provenance metadata
+    - Unified Training Dataset Output
+        After cleaning, filtering, and optional augmentation, 
+        all reference datasets are combined into a single, unified CSV containing:
 
-This combined dataset serves as the only input to downstream preprocessing, 
-model training, and evaluation.
+        Nucleotide sequence
+        Standardized hierarchical taxonomy labels
+        Rank-specific usability flags
+        Dataset provenance metadata
+
+        This combined dataset serves as the only input to downstream preprocessing, 
+        model training, and evaluation.
 
 
 2. Feature Engineering (preprocess.py)
 
-After dataset assembly in load.py, 
-DeepTaxon converts raw nucleotide sequences 
-and taxonomy labels into numbers (0s and 1s) that the model can understand. 
+    After dataset assembly in load.py, 
+    DeepTaxon converts raw nucleotide sequences 
+    and taxonomy labels into numbers (0s and 1s) that the model can understand. 
 
 ### Sequence Standardization and Length Normalization
 Each sequence is:
