@@ -1,8 +1,8 @@
 # DeepTaxon
 
 DeepTaxon is a hierarchical deep-learning taxonomy classification pipeline designed 
-for high-throughput analysis of 16S RNA and metagenomic sequencing data. 
-It trains a multi-output neural network that jointly predicts taxonomic labels 
+for high-throughput analysis of 16S RNA sequencing data. 
+It trains a multi-output neural network that predicts taxonomic labels 
 across all ranks (kingdom through species) 
 and performs per-read inference directly on raw FASTA, FASTQ, or manifest-based inputs.
 In addition to taxonomic classification, 
@@ -344,17 +344,6 @@ It uses the files the preprocessed k-mer feature matrices
 
 One "brain" learns general patterns from k-mers. From this shared representation, DeepTaxon branches into multiple softmax output heads,  one per taxonomic rank (Kingdom through Species). This design enables the network to learn reusable features that generalize across ranks, while still optimizing rank-specific discrimination.
 
-Figure 9 — Model architecture diagram
-What to show:
-
-A clear architecture schematic:
-
-k-mer vector input → shared dense layers → 7 output heads (one per rank)
-Caption idea:
-
-“Multi-output neural network architecture for simultaneous prediction across taxonomic ranks.”
-
-
 ### Training Objective and Optimization
 
 Training uses standard cross-entropy loss per rank with the Adam optimizer, while dropout and batch normalization reduce overfitting and improve generalization.
@@ -363,39 +352,10 @@ Training uses standard cross-entropy loss per rank with the Adam optimizer, whil
 
 The model checkpoint with the lowest validation loss is saved and reused for downstream inference and evaluation.
 
-
-Figure X — Training curves
-
-What to plot:
-
-Training vs validation:
-loss curve
-(optional) average accuracy across heads OR per-rank accuracy curves
-Caption idea:
-
-“Training performance curves showing convergence and model checkpoint selection by validation loss.”
-
 ### Rank-Wise Evaluation and Metrics Export
 
 The final model is evaluated per taxonomic rank on a held-out test set, and accuracy and F1-based metrics are exported in a structured JSON format for reproducible reporting.
 
-Figure X — Performance by taxonomic rank
-
-What to plot:
-Bar chart of:
-Accuracy and Macro-F1 across ranks
-(Kingdom should be high; Species lower.)
-
-“Model accuracy and macro-F1 across taxonomic ranks on the held-out test set.”
-
-Figure X — Confusion matrix at Genus/Species (top N classes)
-
-What to plot:
-Confusion matrix for the top 20 most frequent species (or genus) classes.
-
-Caption idea:
-“Confusion matrix for the most frequent classes at the genus/species level, 
-highlighting common misclassification patterns.”
 
 ## 4. Inference (predict.py)
 
@@ -494,18 +454,6 @@ Only 3 are allowed under the predicted genus
 The model chooses one of those 3
 This conditional confidence answers:
 “How confident is the model among the species that actually make sense here?”
-
-Figure X — Hierarchy constraint impact
-
-What to plot:
-
-Compare constrained vs unconstrained:
-% invalid lineages prevented
-performance difference (if ground truth exists)
-or lineage-consistency score
-Caption idea:
-
-“Effect of hierarchy constraints on lineage consistency during decoding.”
 
 ## 5. Statistical Summarization (stat.py)
 
@@ -737,66 +685,131 @@ Source:
 Combined predictions, AMR annotations, and optional diversity metrics
 
 
-List of Figures
-Figure 1.
-DeepTaxon end-to-end workflow.
+## List of Figures
+### Figure 1.
+#### DeepTaxon end-to-end workflow.
 
-Schematic overview of the DeepTaxon pipeline from QIIME2 reference ingestion and model training through per-read taxonomy inference, AMR annotation, statistical summarization, and publication-ready reporting.
-Taxonomy Prediction Quality and Composition
+    Schematic overview of the DeepTaxon pipeline from QIIME2 reference ingestion and model training through per-read taxonomy inference, AMR annotation, statistical summarization, and publication-ready reporting.
 
-Figure 2.
-Per-rank confidence distributions for taxonomic predictions.
+## Taxonomy Prediction Quality and Composition
 
-Histograms of softmax confidence scores for kingdom, phylum, class, order, family, genus, and species predictions, illustrating prediction certainty across taxonomic ranks.
+### Figure 2.
+#### Per-rank confidence distributions for taxonomic predictions.
 
-Figure 3.
-Top predicted taxa at each taxonomic rank.
+    Histograms of softmax confidence scores for kingdom, phylum, class, order, family, genus, and species predictions, illustrating prediction certainty across taxonomic ranks.
 
-Bar charts showing the most frequently predicted labels (top-K) at each rank, summarizing dominant taxonomic composition across all reads.
-AMR Sensitivity and Yield Analysis
-Figure 4.
-AMR positivity versus species-level confidence threshold (read-level).
+### Figure 3.
+#### Top predicted taxa at each taxonomic rank.
 
-Percentage of reads flagged as AMR-linked as a function of increasing species-level confidence thresholds, illustrating sensitivity–stringency tradeoffs.
-Figure 5.
-AMR positivity versus species-level confidence threshold (sample-level).
+    Bar charts showing the most frequently predicted labels (top-K) at each rank, summarizing dominant taxonomic composition across all reads.
 
-Percentage of samples containing at least one AMR-linked read as a function of species-level confidence thresholds.
-AMR Composition and Interpretability
-Figure 6.
-Species × drug-class AMR heatmap.
+### Figure X.
+#### Model architecture diagram
 
-Heatmap of AMR-linked read counts for the most frequently detected species and drug classes, filtered by a minimum species-confidence threshold.
-Figure 7.
-Top AMR drug classes across all samples.
+    A clear architecture schematic:
+    k-mer vector input → shared dense layers → 7 output heads (one per rank)
+    Caption idea:
+    “Multi-output neural network architecture for simultaneous prediction across taxonomic ranks.”
 
-Bar chart summarizing the most common drug classes associated with AMR-linked predictions above the specified confidence threshold.
-Sample-Level AMR Burden and Diversity
-Figure 8.
-Distribution of per-sample AMR positivity.
+### Figure X.
+#### Training curves
+    What to plot:
 
-Histogram of the percentage of reads flagged as AMR-linked within each sample, illustrating between-sample variability.
-Figure 9.
-Per-sample AMR drug-class presence matrix.
+    Training vs validation:
+    loss curve
+    (optional) average accuracy across heads OR per-rank accuracy curves
+    Caption idea:
 
-Binary heatmap indicating the presence or absence of major AMR drug classes across the top samples.
-Taxonomic Composition Across Samples
-Figure 10.
-Per-sample species composition.
+    “Training performance curves showing convergence and model checkpoint selection by validation loss.”
 
-Stacked bar chart showing the relative abundance of dominant species across the top samples by read count.
-Supplementary Figures (Optional)
-Figure S1.
-Species-level confidence offload curves.
+### Figure X
+#### Performance by taxonomic rank
 
-Percentage of reads retained for automated reporting at varying species-confidence thresholds.
-Figure S2.
-Rank-wise taxonomy completeness and missingness.
+    What to plot:
+    Bar chart of:
+    Accuracy and Macro-F1 across ranks
+    (Kingdom should be high; Species lower.)
 
-Proportion of blank or unresolved labels at each taxonomic rank, highlighting depth-dependent resolution limits.
+    “Model accuracy and macro-F1 across taxonomic ranks on the held-out test set.”
+
+### Figure X 
+#### Confusion matrix at Genus/Species (top N classes)
+
+    What to plot:
+    Confusion matrix for the top 20 most frequent species (or genus) classes.
+
+    Caption idea:
+    “Confusion matrix for the most frequent classes at the genus/species level, 
+    highlighting common misclassification patterns.”
+
+## AMR Sensitivity and Yield Analysis
+
+### Figure 4.
+#### AMR positivity versus species-level confidence threshold (read-level).
+
+    Percentage of reads flagged as AMR-linked as a function of increasing species-level confidence thresholds, illustrating sensitivity–stringency tradeoffs.
+
+### Figure 5.
+#### AMR positivity versus species-level confidence threshold (sample-level).
+
+    Percentage of samples containing at least one AMR-linked read as a function of species-level confidence thresholds.
+
+## AMR Composition and Interpretability
+
+### Figure 6.
+#### Species × drug-class AMR heatmap.
+
+    Heatmap of AMR-linked read counts for the most frequently detected species and drug classes, filtered by a minimum species-confidence threshold.
+
+### Figure 7.
+#### Top AMR drug classes across all samples.
+
+    Bar chart summarizing the most common drug classes associated with AMR-linked predictions above the specified confidence threshold.
+
+## Sample-Level AMR Burden and Diversity
+
+### Figure 8.
+#### Distribution of per-sample AMR positivity.
+
+    Histogram of the percentage of reads flagged as AMR-linked within each sample, illustrating between-sample variability.
+
+### Figure 9.
+#### Per-sample AMR drug-class presence matrix.
+
+    Binary heatmap indicating the presence or absence of major AMR drug classes across the top samples.
+
+## Taxonomic Composition Across Samples
+
+### Figure 10.
+#### Per-sample species composition.
+
+    Stacked bar chart showing the relative abundance of dominant species across the top samples by read count.
+
+### Figure X
+#### Hierarchy constraint impact
+
+    What to plot:
+
+    Compare constrained vs unconstrained:
+    % invalid lineages prevented
+    performance difference (if ground truth exists)
+    or lineage-consistency score
+    Caption idea:
+
+    “Effect of hierarchy constraints on lineage consistency during decoding.”
+
+## Supplementary Figures 
+
+### Figure S1.
+#### Species-level confidence offload curves.
+
+    Percentage of reads retained for automated reporting at varying species-confidence thresholds.
+
+### Figure S2.
+#### Rank-wise taxonomy completeness and missingness.
+
+    Proportion of blank or unresolved labels at each taxonomic rank, highlighting depth-dependent resolution limits.
 
 ## Discussion
-
-
 
 ## References
